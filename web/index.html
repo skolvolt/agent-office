@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0c12">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Agent Office</title>
+<link rel="icon" href="/web/icon.svg">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <div id="stage">
+    <main id="room"><canvas id="office" role="img" aria-label="The live office"></canvas></main>
+    <aside id="panel" aria-label="Panel">
+      <canvas class="zany" aria-hidden="true"></canvas>
+      <header><span class="mark" aria-hidden="true"></span><div><h2 id="title"></h2><p id="about"></p></div><button id="clear" class="quiet">Clear chat</button><button id="close" class="quiet" aria-label="Close this panel">&times;</button></header>
+      <div id="body"></div>
+      <form id="ask"><textarea id="text" rows="1" aria-label="Your message"></textarea><button>Send</button></form>
+    </aside>
+  </div>
+  <nav id="bar" aria-label="Desks"></nav>
+</div>
+<div id="setup" hidden></div>
+<div id="lost" hidden><div class="card"><h1>Agent Office</h1><p id="why"></p></div></div>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>
