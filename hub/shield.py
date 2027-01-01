@@ -4,8 +4,11 @@ import base64
 import json
 import os
 import re
+import shutil
 import socket
 import struct
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -42,6 +45,7 @@ SIGN_IN = "The name or password is not right."
 BUSY = "AdGuard Home had too many wrong sign-ins. Wait 15 minutes and try again."
 _hold = {"until": 0, "why": ""}
 _cache = {}
+_told = {}  # {(host, level): when it last waited}, for the sound
 
 
 class Stay(urllib.request.HTTPRedirectHandler):
@@ -224,12 +228,48 @@ def end_allowed(all_timed=False):
 
 
 def watch():
+    turn = 0
     while True:
-        try:
-            end_allowed()
-        except Exception:
-            pass  # it is tried again in a moment, until it works
+        for work in (end_allowed, alert) if turn % 3 == 0 else (end_allowed,):
+            try:
+                work()
+            except Exception:
+                pass  # it is tried again in a moment, until it works
+        turn += 1
         time.sleep(10)
+
+
+# ---- the sound for a new threat or review ----
+def alert():
+    if settings.get().get("shield"):
+        level = news(sites(), time.time())
+        if level:
+            play(level)
+
+
+def news(found, now):
+    """The level to sound for, a threat before a review, or None. A site sounds once, until it has been gone for an hour."""
+    waiting = {(x["host"], x["level"]) for x in found if x["level"] != "routine" and not x.get("kept")}
+    new = {level for host, level in waiting if (host, level) not in _told}
+    _told.update(dict.fromkeys(waiting, now))
+    for key in [k for k, at in _told.items() if now - at > 3600]:
+        del _told[key]
+    return "danger" if "danger" in new else "review" if new else None
+
+
+def play(level):
+    """A sound that comes with the computer; silent where there is none."""
+    threat = level == "danger"
+    if os.name == "nt":
+        import winsound
+        name = "Windows Critical Stop" if threat else "Windows Notify System Generic"
+        return winsound.PlaySound(os.path.join(os.environ["SystemRoot"], "Media", name + ".wav"), winsound.SND_FILENAME)
+    if sys.platform == "darwin":
+        player, file = "afplay", f"/System/Library/Sounds/{'Basso' if threat else 'Glass'}.aiff"
+    else:
+        player, file = shutil.which("pw-play") or shutil.which("paplay"), f"/usr/share/sounds/freedesktop/stereo/{'dialog-warning' if threat else 'message'}.oga"
+    if player and os.path.isfile(file):
+        subprocess.run([player, file], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
 
 
 # ---- what was blocked ----
@@ -295,8 +335,8 @@ def read_log():
     return found
 
 
-def items():
-    """Everything the page shows."""
+def sites():
+    """What was blocked and is not allowed now, with what was kept blocked marked."""
     log, kept = cached("log", 10, read_log), load()
     out = []
     for x in log.values():
@@ -304,6 +344,12 @@ def items():
             continue
         mine = x["host"] in kept["kept"] and x["level"] != "routine"
         out.append({**x, "level": "danger" if x["level"] == "danger" else "routine", "kept": True} if mine else x)
+    return out
+
+
+def items():
+    """Everything the page shows."""
+    out, log, kept = sites(), cached("log", 10, read_log), load()
     threats = sum(x["count"] for x in log.values() if x["level"] == "danger")
     return {"items": sorted(out, key=lambda x: -x["last"]), "allowed": [{"host": h, "who": who(h)[0], "until": t} for h, t in kept["allowed"].items()],
             "stats": {"threats": threats, "other": sum(x["count"] for x in log.values()) - threats}, "health": cached("health", 30, health), "url": settings.get()["shield"]["url"]}

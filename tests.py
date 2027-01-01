@@ -203,6 +203,16 @@ assert few == {"on": True, "total": 1000, "blocked": 152, "span": "24 hours"} an
 for what in ("link", "unlink", "allow", "undo", "keep", "unkeep", "pause"):
     assert call("/shield/" + what, {"host": "ads.example", "minutes": 15}, **tablet)[0] == 403, what
 
+# A new threat or review sounds once on the office's own computer, and not again when it comes back within the hour
+heard = []
+shield.play = heard.append
+shield.alert(), shield.alert()
+assert heard == ["danger"], "a threat goes before a review"
+shield._told.clear()
+site = lambda host, level, **more: {"host": host, "level": level, **more}
+assert [shield.news(found, at) for found, at in (([site("a", "routine"), site("k", "routine", kept=True), site("t", "danger", kept=True)], 0), ([site("r", "review")], 30), ([site("r", "review")], 60),
+        ([site("r", "danger")], 90), ([], 120), ([site("r", "review")], 150), ([], 9999), ([site("r", "review")], 9999))] == [None, "review", None, "danger", None, None, None, "review"]
+
 # Allowing adds one rule and takes only that one away again; a dangerous site is never let through for long
 allow = lambda host, minutes: call("/shield/allow", {"host": host, "minutes": minutes})[0]
 made = "@@||login.shop.example^$important"

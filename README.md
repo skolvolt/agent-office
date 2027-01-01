@@ -72,6 +72,7 @@ This step is optional, and nothing changes if you skip it. It needs an [AdGuard 
 - **Threats:** what your malware, phishing and scam lists stopped. These can only be allowed for 15 minutes.
 - **Ads** and **Allowed:** everything else that was blocked, and what you let through.
 - **Pause:** stop blocking for 5 or 15 minutes. AdGuard Home turns itself back on.
+- **Sound:** the office's own computer plays a short sound when something new waits under Review or Threats, also when the window is minimised. Each site sounds once.
 
 What you allow counts for every device that uses the blocker. Shield only adds and removes its own rules, never yours. The office has to be open to end an allowed time; when you close it, what was allowed for a while is blocked again. If it was cut off, that happens the next time it opens.
 
