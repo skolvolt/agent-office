@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from hub import desks, links, settings, stats
+from hub import desks, links, settings, shield, stats
 from hub.claude import Claude
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -80,6 +80,10 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/v1/models":
                 to = {k: settings.wired(self.pc, k) for k in ("text", "image")}
                 return self.reply({"object": "list", "data": [{"id": p[k]["model"] or k, "object": "model", "owned_by": p["name"]} for k, p in to.items() if p]})
+            if url.path == "/shield":
+                seen = shield.look()
+                # Which addresses were blocked says something about who visits what, so other screens get only the totals
+                return self.reply({**seen, "url": settings.get()["shield"]["url"]} if self.admin and settings.get().get("shield") else {k: v for k, v in seen.items() if k != "top"})
             if self.admin and url.path == "/settings":
                 return self.reply(self.settings())
             if self.admin and url.path == "/tailscale":
@@ -118,7 +122,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply({"ok": True})
             action = {"/settings": self.change, "/find": lambda b: {"found": links.find(settings.address(b.get("address")))}, "/try": self.attempt, "/check": self.check,
                       "/tailscale/signin": lambda b: links.sign_in() or {"ok": True}, "/screens/add": lambda b: settings.add_device(b.get("name")) and self.settings(),
-                      "/screens/remove": lambda b: settings.remove_device(b.get("id")) or self.settings(), "/image/delete": self.delete}.get(path)
+                      "/screens/remove": lambda b: settings.remove_device(b.get("id")) or self.settings(), "/image/delete": self.delete,
+                      "/shield/link": lambda b: shield.link(b) or self.settings(), "/shield/unlink": lambda b: shield.unlink() or self.settings()}.get(path)
             if not action or not self.admin:
                 return self.reply({"error": "Only the office's own computer can do that."}, 403)
             self.reply(action(body))
@@ -143,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
     def office(self):
         s = settings.get()
         private = ("log", "prompt")
-        return {"company": s["company"], "done": s["done"], "admin": self.admin, "me": self.pc if self.admin or "address" in (self.owner or {}) else None,
+        return {"company": s["company"], "done": s["done"], "shield": bool(s.get("shield")), "admin": self.admin, "me": self.pc if self.admin or "address" in (self.owner or {}) else None,
                 "sections": ["CLAUDE ONLINE" if s["claude"] else "VISITORS"] + [p["name"] for p in s["pcs"]],
                 "agents": [{k: v for k, v in a.items() if k not in private} for a in state["agents"]],
                 "pcs": [{"id": p["id"], "name": p["name"], **{k: {"by": to["name"], "model": to[k]["model"].split("/")[-1], "on": desks.online.get((to["id"], k), False)} if to else None
@@ -158,7 +163,8 @@ class Handler(BaseHTTPRequestHandler):
             base = f"http://{me['full']}:{PORT}" if me and me["full"] else ""
         elif s["viewers"] == "wifi" and wifi["server"]:
             base = f"http://{wifi['address']}:{PORT}"
-        return {**s, "base": base, "trouble": wifi["trouble"]}
+        kept = s.get("shield")
+        return {**s, "shield": kept and {"url": kept["url"], "user": kept["user"]}, "base": base, "trouble": wifi["trouble"]}
 
     def change(self, body):
         old = settings.get()

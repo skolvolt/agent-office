@@ -4,7 +4,7 @@ import { Office } from './office.js';
 import { drawQr } from './qr.js';
 
 let s, step, first, leave, trouble, wall, timer; // s: the settings as the office keeps them
-const STEPS = [['Company', company], ['Computers', computers], ['Models', models], ['Connections', connections], ['Screens', screens], ['Finish', finish]];
+const STEPS = [['Company', company], ['Computers', computers], ['Models', models], ['Connections', connections], ['Screens', screens], ['Ad blocker', blocker], ['Finish', finish]];
 const SYSTEMS = { windows: 'Windows', macOS: 'Mac', linux: 'Linux', iOS: 'iPhone or iPad', android: 'Android' };
 
 export async function openSetup(isFirst, done) {
@@ -220,7 +220,26 @@ function screens(body) {
   body.append(el('details', {}, el('summary', {}, 'The page does not open on my device'), el('ul', { className: 'mu' }, el('li', {}, 'This computer must be on, with the office open.'), s.viewers === 'tailscale' ? el('li', {}, 'Open the Tailscale app on that device: it must be connected, with the same account.') : el('li', {}, 'Both must be on the same Wi-Fi, and not on its guest network. If this computer\'s firewall asks, allow Python on private networks.'))));
 }
 
-// 6. Does it all work?
+// 6. An AdGuard Home that is already there, for who wants it
+function blocker(body) {
+  title(body, 'Link your ad blocker? (optional)', 'If you run AdGuard Home, the office gets a Shield button with what it blocked. If not, skip this step: the office works the same without it.');
+  if (s.shield) {
+    body.append(el('div', { className: 'card' }, tell('good', 'Linked to ' + s.shield.url), el('button', { className: 'bad', onclick: e => run(e.target, 'Removing...', async () => { s = await api('/shield/unlink', { go: true }); show(); }) }, 'Remove the link')));
+  } else {
+    const field = (words, type, more) => { const input = el('input', { type, ...more }); return [input, el('label', { style: 'display:block;margin-top:10px' }, el('span', { className: 'mu small' }, words), input)]; };
+    const [url, a] = field('Its web address, the one you open its page with', 'text', { placeholder: 'http://192.168.1.5' }), [user, b] = field('Your AdGuard Home name', 'text', { autocomplete: 'off' }), [password, c] = field('Its password', 'password', { autocomplete: 'off' });
+    body.append(el('form', { className: 'card', onsubmit: e => { e.preventDefault(); link2(e.submitter); } }, a, b, c, el('p', { className: 'mu small', style: 'margin:12px 0' }, 'The sign-in is kept on this computer only, in the office\'s data folder. The office only reads the numbers and changes nothing.'), el('button', {}, 'Link it')));
+    const link2 = async button => {
+      button.disabled = true; body.querySelector('.tell.bad')?.remove();
+      try { s = await api('/shield/link', { url: url.value, user: user.value, password: password.value }); show(); } catch (e) { button.before(tell('bad', e.message)); button.disabled = false; } // what was typed stays
+    };
+  }
+  body.append(el('details', {}, el('summary', {}, 'I do not have one yet'), el('div', { className: 'card' }, el('p', {}, 'AdGuard Home is a free program that blocks ads and trackers for all your devices at once. It needs a computer that is always on.'),
+    el('ol', {}, el('li', {}, link('https://github.com/AdguardTeam/AdGuardHome#getting-started', 'Install AdGuard Home'), ' on that computer and go through its own setup.'), el('li', {}, 'With Tailscale: open ', link('https://login.tailscale.com/admin/dns', 'its DNS page'), ', add that computer\'s Tailscale address as a global nameserver and switch on "Override DNS servers".'), el('li', {}, 'Come back here and link it.')),
+    tell('', 'If that computer is off, your devices cannot open websites until it is back, or until you remove the nameserver on that same page.'))));
+}
+
+// 7. Does it all work?
 function finish(body) {
   title(body, first ? 'One last check' : 'Check the connections', 'The office sends a real hello along every chat connection.');
   const card = el('div', { className: 'card' }); body.append(card);

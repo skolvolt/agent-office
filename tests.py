@@ -153,6 +153,32 @@ assert call("/state", **mine)[0] == 401, "a removed screen is shut out"
 # Another website's form cannot do anything here
 assert call("/chat/clear", b'{"desk":"pc1"}', Content_Type="text/plain")[0] == 400
 
+# The ad blocker: linked only when the sign-in works, its password never comes back, and screens see totals only
+class AdGuard(BaseHTTPRequestHandler):
+    log_message, out, right = Model.log_message, Model.out, "Basic " + base64.b64encode("me:sécret".encode()).decode()
+
+    def do_GET(self):
+        if self.headers.get("Authorization") != self.right:
+            return self.out({}, 401)
+        self.out({"protection_enabled": True, "running": True} if self.path == "/control/status" else
+                 {"num_dns_queries": 1000, "num_blocked_filtering": 150, "num_replaced_safebrowsing": 2, "time_units": "hours", "dns_queries": [0] * 24, "top_blocked_domains": [{"ads.example": 90}]})
+
+
+blocker = f"127.0.0.1:{serve(ThreadingHTTPServer(('127.0.0.1', 0), AdGuard))}"
+sign = {"url": blocker + "/login.html", "user": "me", "password": "sécret"}
+assert not call("/state")[1]["shield"] and "error" in call("/shield")[1]
+for bad in ({"password": "x"}, {"url": model}, {"url": "127.0.0.1:9"}, {"url": "file:///etc/passwd"}, {"url": ""}):
+    assert call("/shield/link", {**sign, **bad})[0] == 400 and not settings.get().get("shield"), bad
+linked = call("/shield/link", sign)
+assert linked[0] == 200 and linked[1]["shield"] == {"url": "http://" + blocker, "user": "me"}
+assert call("/settings", linked[1])[0] == 200 and settings.get()["shield"]["password"] == "sécret", "saving other settings keeps the link"
+assert call("/state")[1]["shield"] and call("/shield")[1]["blocked"] == 152 and call("/shield")[1]["top"] == [["ads.example", 90]]
+tablet = {**outside, "Authorization": "Bearer " + call("/screens/add", {"name": "Tablet"})[1]["devices"][-1]["key"]}
+seen = call("/shield", **tablet)[1]
+assert seen["total"] == 1000 and "top" not in seen and "url" not in seen
+assert call("/shield/link", sign, **tablet)[0] == 403 and call("/shield/unlink", sign, **tablet)[0] == 403
+assert call("/shield/unlink", {"go": True})[1]["shield"] is None and not call("/state")[1]["shield"]
+
 # Other programs: the key says whose wires are used
 s["wires"][two["id"]]["text"] = "pc1"
 call("/settings", s)

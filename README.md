@@ -8,6 +8,7 @@ A live pixel office for the AI models on your own computers. Every model is some
 - **Up to six computers.** Decide whose model answers whom by drawing wires.
 - **Windows, Mac and Linux**, and any phone or tablet to watch on.
 - **Private.** It runs on your own computer. Nothing goes to a cloud, and there is no account.
+- **Ad blocker, if you have one.** Link your AdGuard Home and a Shield button shows what it blocked. Optional.
 - **Nothing to build.** It needs Python 3.9 or newer, and no other packages.
 
 ## Start
@@ -22,14 +23,15 @@ A live pixel office for the AI models on your own computers. Every model is some
 | Mac | `Start on Mac.command` (the first time: if macOS blocks it, allow it in System Settings, Privacy & Security) |
 | Linux | `./start-linux.sh` |
 
-The office opens with a setup that takes you through six steps:
+The office opens with a setup that takes you through seven steps:
 
 1. **Company.** Type the name and see it light up on the wall.
 2. **Computers.** Just this one, or more. With [Tailscale](https://tailscale.com) you pick them from a list; you can sign in to it from here.
 3. **Models.** The office finds the model programs on each computer. You choose one for chat and one for pictures.
 4. **Connections.** Draw a wire from each computer to the model that should answer it.
 5. **Screens.** Scan a code with your phone to watch and chat from there.
-6. **Finish.** Every chat connection is tried for real.
+6. **Ad blocker.** Optional: link an AdGuard Home you already run, or skip it.
+7. **Finish.** Every chat connection is tried for real.
 
 All of this stays available under **Settings**.
 
@@ -61,6 +63,10 @@ Only the computer it runs on, until you add a screen. Each screen gets its own k
 - **Wi-Fi** links are not encrypted. Use them only on a home network you trust.
 
 Every picture request is checked first, so that nobody in it is or looks under 18. If the check cannot be made, nothing is drawn.
+
+## The ad blocker
+
+This step is optional, and nothing changes if you skip it. The office does not install or control an ad blocker: it reads the numbers of an [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) you already have. Its name and password stay in `data/office.json` on the office's own computer. Other screens see the totals, but not which addresses were blocked.
 
 ## Good to know
 

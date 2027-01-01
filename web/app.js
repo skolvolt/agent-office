@@ -34,6 +34,7 @@ export function confetti(canvas) {
   new ResizeObserver(draw).observe(canvas);
 }
 
+let shield = null; // the ad blocker's last numbers
 let now = null, open = null, office, seen = '', reading = false; // open: {kind: 'desk' | 'pictures' | 'record', id}
 
 function panel(what) {
@@ -47,7 +48,7 @@ function panel(what) {
 function head() {
   if (!open) return;
   const pc = now.pcs.find(p => p.id === open.id), about = $('about');
-  $('clear').hidden = open.kind !== 'desk'; $('ask').hidden = open.kind === 'record';
+  $('clear').hidden = open.kind !== 'desk'; $('ask').hidden = open.kind === 'record' || open.kind === 'shield';
   const status = (on, words) => about.replaceChildren(el('span', { className: 'dot' + (on ? ' on' : on === false ? ' warn' : '') }), el('span', { title: words }, words));
   if (open.kind === 'desk' && pc) {
     $('title').textContent = pc.name; $('text').placeholder = pc.image ? 'Write, or /image to draw' : 'Write a message';
@@ -56,6 +57,8 @@ function head() {
     const me = now.pcs.find(p => p.id === now.me) || now.pcs.find(p => p.image) || now.pcs[0];
     $('title').textContent = 'Pictures'; $('text').placeholder = 'Describe a picture';
     if (!me.image) status(null, 'No image model connected'); else status(me.image.on, me.image.on ? `${me.image.by} draws: ${me.image.model}` : `${me.image.by}'s image model is off`);
+  } else if (open.kind === 'shield') {
+    $('title').textContent = 'Shield'; status(shield ? !shield.error && shield.on : null, !shield ? 'Asking the ad blocker...' : shield.error ? 'Does not answer' : shield.on ? 'Ads and trackers are blocked' : 'Blocking is switched off');
   } else if (open.kind === 'record') {
     const a = now.agents.find(a => a.key === open.id);
     $('title').textContent = a?.task || 'Gone home'; status(a?.state === 'working', a ? a.role : 'This desk is free again');
@@ -73,6 +76,14 @@ function fill(data, make) {
 const none = (title, words) => [el('div', { className: 'none' }, el('b', {}, title), words)];
 const shot = name => el('a', { href: '/image/' + name, target: '_blank' }, el('img', { src: '/image/' + name, alt: 'Picture: ' + name.slice(23, -4).replaceAll('-', ' '), loading: 'lazy' }));
 
+function shieldPage() {
+  const full = shield.url && el('p', {}, el('a', { href: shield.url, target: '_blank', rel: 'noopener' }, 'Open AdGuard Home'));
+  if (shield.error) return [el('div', { className: 'none' }, el('b', {}, 'No numbers'), shield.error, full)];
+  const n = x => x.toLocaleString(), share = shield.total ? shield.blocked / shield.total * 100 : 0;
+  return [el('div', { className: 'card big' }, el('b', {}, n(shield.blocked)), el('p', { className: 'mu' }, `blocked in the last ${shield.span}`), el('div', { className: 'bar' }, el('i', { style: `width:${share}%` })), el('p', { className: 'mu small' }, `${share.toFixed(1)}% of ${n(shield.total)} requests`)),
+    shield.top?.length && el('div', { className: 'card' }, el('h3', {}, 'Blocked most'), shield.top.map(([name, count]) => el('div', { className: 'row top' }, el('span', { className: 'grow' }, name), el('span', { className: 'mu' }, n(count))))), full].filter(Boolean);
+}
+
 async function refresh() {
   if (!open || reading) return;
   const mine = open; reading = true;
@@ -86,6 +97,9 @@ async function refresh() {
     } else if (open.kind === 'pictures') {
       const { images } = await api('/images');
       if (mine === open) fill(images, () => images.length ? [el('div', { className: 'shots' }, images.map(n => el('figure', {}, shot(n), now.admin && el('button', { className: 'bad', onclick: async () => { if (confirm('Delete this picture? This cannot be undone.')) { await api('/image/delete', { name: n }); refresh(); } } }, 'Delete'))))] : none('No pictures yet', 'Describe one below.'));
+    } else if (open.kind === 'shield') {
+      shield = await api('/shield');
+      if (mine === open) { head(); fill(shield, shieldPage); }
     } else {
       const r = now.admin ? await api('/record?key=' + encodeURIComponent(open.id)) : { log: [] };
       if (mine === open) fill(r, () => r.log.length ? r.log.map(l => el('div', { className: 'log' + (l.startsWith('ASKED') ? ' q' : '') }, l)) : none('Nothing to read', now.admin ? 'This desk has done nothing yet.' : 'What Claude does is shown on the office\'s own computer only.'));
@@ -108,12 +122,12 @@ async function send(e) {
 
 function bar() {
   const button = (name, what, more = '') => el('button', { className: more, 'aria-pressed': String(!!open && open.kind === what.kind && open.id === what.id), onclick: () => panel(open && open.kind === what.kind && open.id === what.id ? null : what) }, name);
-  const key = JSON.stringify([now.pcs.map(p => p.name), open, now.admin, now.agents.map(a => a.pc + a.state)]);
+  const key = JSON.stringify([now.pcs.map(p => p.name), open, now.admin, now.shield, now.agents.map(a => a.pc + a.state)]);
   if (key === bar.key) return;
   bar.key = key;
   const at = document.activeElement?.parentElement === $('bar') ? [...$('bar').children].indexOf(document.activeElement) : -1;
   $('bar').replaceChildren(...now.pcs.map(p => button(p.name + (now.agents.some(a => a.pc === p.id && a.state === 'working') ? ' *' : ''), { kind: 'desk', id: p.id })),
-    button('Pictures', { kind: 'pictures', id: '' }, 'gold'), now.admin ? el('button', { className: 'end', onclick: () => setup(false) }, 'Settings') : '');
+    button('Pictures', { kind: 'pictures', id: '' }, 'gold'), now.shield ? button('Shield', { kind: 'shield', id: '' }) : '', now.admin ? el('button', { className: 'end', onclick: () => setup(false) }, 'Settings') : '');
   if (at >= 0) $('bar').children[at]?.focus();
 }
 

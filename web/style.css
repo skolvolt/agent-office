@@ -7,7 +7,7 @@ h1,h2,h3,p{margin:0}a{color:var(--gn)}
 button{min-height:44px;padding:0 18px;border:0;border-radius:13px;background:linear-gradient(120deg,var(--h1),var(--h2));color:#fff;font-weight:660}
 button.quiet{background:var(--card);border:1px solid var(--line);color:var(--tx);padding:0 14px}button.bad{background:var(--rds);color:var(--rd)}
 button:disabled{opacity:.45;cursor:default}button:active:not(:disabled){filter:brightness(1.2)}
-input[type=text],textarea,select{width:100%;min-height:48px;padding:11px 15px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+input[type=text],input[type=password],textarea,select{width:100%;min-height:48px;padding:11px 15px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
 ::placeholder{color:var(--mu);opacity:1}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);flex:none}.dot.on{background:var(--gn)}.dot.warn{background:var(--am)}
 .mu{color:var(--mu)}.small{font-size:14px}
@@ -36,6 +36,7 @@ input[type=text],textarea,select{width:100%;min-height:48px;padding:11px 15px;bo
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shots figure{margin:0;position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}.shots img{display:block;width:100%}
 .shots button{position:absolute;top:6px;right:6px;min-height:34px;padding:0 11px;font-size:13px}
 .log{font:13px/1.5 Consolas,Menlo,"DejaVu Sans Mono",monospace;color:var(--mu);background:rgba(20,24,33,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}.log.q{color:var(--am)}
+.big b{font-size:40px;line-height:1.1}.bar{height:10px;border-radius:5px;background:var(--bg);margin:14px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gn),#8ff0e6)}.top{flex-wrap:nowrap;padding:6px 0;font-size:14px}.top .grow{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #bar{display:flex;gap:8px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#16302e;border-top:1px solid #4f8a86;overflow-x:auto}
 #bar button{min-height:40px;padding:0 16px;border:1px solid #4f8a86;border-radius:0;background:#0d1616;color:#8ff0e6;font:600 15px Consolas,Menlo,"DejaVu Sans Mono",monospace;white-space:nowrap;display:flex;align-items:center;gap:8px}
 #bar button[aria-pressed=true]{background:#1f4a4d;color:#fff}#bar .gold{color:#f2c14b;border-color:#f2c14b}#bar .end{margin-left:auto}
@@ -48,7 +49,7 @@ input[type=text],textarea,select{width:100%;min-height:48px;padding:11px 15px;bo
 .steps button[aria-current]{background:linear-gradient(120deg,var(--h1),var(--h2));color:#fff;border-color:transparent}.steps .done{color:var(--gn)}
 .sheet h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin-bottom:8px}.sheet>.mu{max-width:640px;margin-bottom:20px}
 .card{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:14px}.card h3{font-size:17px;margin-bottom:4px}
-.card input[type=text],.card select{background:var(--bg)}
+.card input[type=text],.card input[type=password],.card select{background:var(--bg)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:160px}
 .choice{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:16px;margin-bottom:10px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--tx);font-weight:400;min-height:0}
 .choice b{display:block}.choice span{color:var(--mu);font-size:14.5px}.choice::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border-radius:50%;border:2px solid var(--mu)}
