@@ -7,5 +7,6 @@ echo Agent Office needs Python, which is free. Its page opens now.
 echo Install it, then open this file again.
 start "" https://www.python.org/downloads/
 pause
+exit /b
 :end
 if errorlevel 1 pause
