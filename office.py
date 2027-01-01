@@ -81,9 +81,9 @@ class Handler(BaseHTTPRequestHandler):
                 to = {k: settings.wired(self.pc, k) for k in ("text", "image")}
                 return self.reply({"object": "list", "data": [{"id": p[k]["model"] or k, "object": "model", "owned_by": p["name"]} for k, p in to.items() if p]})
             if url.path == "/shield":
-                seen = shield.look()
-                # Which addresses were blocked says something about who visits what, so other screens get only the totals
-                return self.reply({**seen, "url": settings.get()["shield"]["url"]} if self.admin and settings.get().get("shield") else {k: v for k, v in seen.items() if k != "top"})
+                return self.reply(shield.totals())
+            if self.admin and url.path == "/shield/items":  # who visits what is for the office's own computer only
+                return self.reply(shield.items())
             if self.admin and url.path == "/settings":
                 return self.reply(self.settings())
             if self.admin and url.path == "/tailscale":
@@ -123,7 +123,8 @@ class Handler(BaseHTTPRequestHandler):
             action = {"/settings": self.change, "/find": lambda b: {"found": links.find(settings.address(b.get("address")))}, "/try": self.attempt, "/check": self.check,
                       "/tailscale/signin": lambda b: links.sign_in() or {"ok": True}, "/screens/add": lambda b: settings.add_device(b.get("name")) and self.settings(),
                       "/screens/remove": lambda b: settings.remove_device(b.get("id")) or self.settings(), "/image/delete": self.delete,
-                      "/shield/link": lambda b: shield.link(b) or self.settings(), "/shield/unlink": lambda b: shield.unlink() or self.settings()}.get(path)
+                      "/shield/link": lambda b: shield.link(b) or self.settings(), "/shield/unlink": lambda b: shield.unlink() or self.settings(),
+                      **{"/shield/" + what: lambda b, what=what: shield.act(what, b) for what in ("allow", "undo", "keep", "unkeep", "pause")}}.get(path)
             if not action or not self.admin:
                 return self.reply({"error": "Only the office's own computer can do that."}, 403)
             self.reply(action(body))
@@ -221,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
         file = WEB / name
         if "/" in name or "\\" in name or file.suffix not in KINDS or not file.is_file():
             return self.reply({"error": "There is nothing here."}, 404)
-        self.send(file.read_bytes(), KINDS[file.suffix])
+        self.send(file.read_bytes(), KINDS[file.suffix], 200, {"X-Frame-Options": "SAMEORIGIN"} if name == "shield.html" else None)
 
     def reply(self, body, code=200):
         self.send(json.dumps(body).encode(), "application/json", code)
@@ -342,7 +343,7 @@ def main():
                 print(f"Port {PORT} is in use, probably by an office that is already open. Showing that one: {url}")
                 return None if options.no_window else show(url)
         raise
-    for work in (desks.watch, follow, follow_limit, open_up):
+    for work in (desks.watch, follow, follow_limit, open_up, shield.watch):
         threading.Thread(target=work, daemon=True).start()
     print(f"Agent Office is open at {url}\nKeep this window open. Press Ctrl+C to close the office.")
     if not options.no_window:
@@ -353,6 +354,10 @@ def main():
         pass
     finally:
         stats.save()
+        try:
+            shield.end_allowed(True)
+        except ValueError:
+            pass  # it is not there now; done when the office opens again
         if settings.get()["viewers"] == "tailscale":
             links.share(PORT, False)
         print("The office is closed.")

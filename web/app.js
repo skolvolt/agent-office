@@ -77,11 +77,9 @@ const none = (title, words) => [el('div', { className: 'none' }, el('b', {}, tit
 const shot = name => el('a', { href: '/image/' + name, target: '_blank' }, el('img', { src: '/image/' + name, alt: 'Picture: ' + name.slice(23, -4).replaceAll('-', ' '), loading: 'lazy' }));
 
 function shieldPage() {
-  const full = shield.url && el('p', {}, el('a', { href: shield.url, target: '_blank', rel: 'noopener' }, 'Open AdGuard Home'));
-  if (shield.error) return [el('div', { className: 'none' }, el('b', {}, 'No numbers'), shield.error, full)];
+  if (shield.error) return [el('div', { className: 'none' }, el('b', {}, 'No numbers'), shield.error)];
   const n = x => x.toLocaleString(), share = shield.total ? shield.blocked / shield.total * 100 : 0;
-  return [el('div', { className: 'card big' }, el('b', {}, n(shield.blocked)), el('p', { className: 'mu' }, `blocked in the last ${shield.span}`), el('div', { className: 'bar' }, el('i', { style: `width:${share}%` })), el('p', { className: 'mu small' }, `${share.toFixed(1)}% of ${n(shield.total)} requests`)),
-    shield.top?.length && el('div', { className: 'card' }, el('h3', {}, 'Blocked most'), shield.top.map(([name, count]) => el('div', { className: 'row top' }, el('span', { className: 'grow' }, name), el('span', { className: 'mu' }, n(count))))), full].filter(Boolean);
+  return [el('div', { className: 'card big' }, el('b', {}, n(shield.blocked)), el('p', { className: 'mu' }, `blocked in the last ${shield.span}`), el('div', { className: 'bar' }, el('i', { style: `width:${share}%` })), el('p', { className: 'mu small' }, `${share.toFixed(1)}% of ${n(shield.total)} requests`))];
 }
 
 async function refresh() {
@@ -99,7 +97,7 @@ async function refresh() {
       if (mine === open) fill(images, () => images.length ? [el('div', { className: 'shots' }, images.map(n => el('figure', {}, shot(n), now.admin && el('button', { className: 'bad', onclick: async () => { if (confirm('Delete this picture? This cannot be undone.')) { await api('/image/delete', { name: n }); refresh(); } } }, 'Delete'))))] : none('No pictures yet', 'Describe one below.'));
     } else if (open.kind === 'shield') {
       shield = await api('/shield');
-      if (mine === open) { head(); fill(shield, shieldPage); }
+      if (mine === open) { head(); now.admin ? fill('page', () => [el('iframe', { src: '/web/shield.html', title: 'Shield' })]) : fill(shield, shieldPage); }
     } else {
       const r = now.admin ? await api('/record?key=' + encodeURIComponent(open.id)) : { log: [] };
       if (mine === open) fill(r, () => r.log.length ? r.log.map(l => el('div', { className: 'log' + (l.startsWith('ASKED') ? ' q' : '') }, l)) : none('Nothing to read', now.admin ? 'This desk has done nothing yet.' : 'What Claude does is shown on the office\'s own computer only.'));

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Shield</title>
+<link rel="icon" href="/web/icon.svg">
+<style>
+:root{color-scheme:dark;
+ --bg:#0a0c12;--bg2:#1c202b;--card:#141821;--line:#262b38;--tx:#eef1f7;--mu:#9ba4b7;
+ --ac:#8f9cff;--acs:#20264a;--am:#f0b558;--ams:#2c2312;--rd:#ff7489;--rds:#33171d;--gn:#43d6a0;--gns:#11291f;
+ --glass:rgba(10,12,18,.86);--h1:#08663f;--h2:#0c7d6a;--shade:rgba(0,0,0,.6);--sel:#394156;--zo:.5;--top:0px}
+:root[data-mood=threat]{--h1:#a3122f;--h2:#cc3427}
+:root[data-mood=off]{--h1:#7d4a00;--h2:#9a5f00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+ -webkit-font-smoothing:antialiased;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:auto;padding:0 16px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2,h3,p{margin:0}
+/* 90s confetti: fixed behind everything, decoration only */
+/* Sticky inside the page, not fixed: iOS clips fixed layers short of the bottom of the screen in Home Screen apps. */
+body{position:relative;min-height:var(--sh,100vh)}
+.zwrap{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.zany{position:sticky;top:0;display:block;width:100%;height:var(--sh,100vh);opacity:var(--zo)}
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+.bar{max-width:640px;margin:auto;padding:calc(14px + env(safe-area-inset-top)*1.32) 16px 12px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;flex:none;display:block;background:linear-gradient(135deg,var(--h1),var(--h2))}
+.wm{flex:1;min-width:0}.wm h1{font-size:20px;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin:0}
+.st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mu)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu);flex:none}
+.ok .dot{background:var(--gn)}.warn .dot,.paused .dot{background:var(--am)}.bad .dot{background:var(--rd)}
+.rf{width:44px;height:44px;border-radius:13px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+/* two numbers */
+.hero{margin:16px 0 12px;border-radius:22px;color:#fff;background:linear-gradient(120deg,var(--h1),var(--h2));padding:18px 4px 14px}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.two>div{padding:0 18px;min-width:0}.two>div+div{border-left:1px solid rgba(255,255,255,.28)}
+.big{font-size:clamp(32px,10.5vw,42px);font-weight:780;letter-spacing:-.035em;line-height:1.08;font-variant-numeric:tabular-nums}
+.lab{font-size:14.5px;font-weight:600}
+.cap{font-size:13px;padding:12px 18px 0;color:rgba(255,255,255,.88)}
+.see{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);min-height:46px;margin:12px 14px 0;padding:0 14px;border:0;border-radius:13px;background:#fff;color:#a3122f;font-weight:700;font-size:15px;text-align:left}
+.see span{flex:1}.see svg{width:17px}
+/* status and pause */
+.strip{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.ln{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;background:none;text-align:left}
+.ln+.ln{border-top:1px solid var(--line)}.ln:active{background:var(--bg2)}
+.ln .t{flex:1;min-width:0}.ln b{display:block;font-weight:650;font-size:15.5px;line-height:1.3}.ln .t span{font-size:13.5px;color:var(--mu);display:block;line-height:1.35}
+.ln>svg:last-child{width:17px;color:var(--mu)}
+.badge{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--bg2);color:var(--mu)}
+.badge.ok{background:var(--gns);color:var(--gn)}.badge.warn,.badge.paused{background:var(--ams);color:var(--am)}.badge.bad{background:var(--rds);color:var(--rd)}
+/* search and tabs */
+.sticky{position:sticky;top:var(--top);z-index:20;margin:0 -16px;padding:14px 16px 10px}
+.sticky.stuck{background:var(--bg)}
+.srch{position:relative}.srch svg{position:absolute;left:14px;top:14px;color:var(--mu)}
+.srch input{width:100%;height:48px;padding:0 14px 0 44px;border:1px solid var(--line);border-radius:14px;background:var(--card);-webkit-appearance:none;appearance:none}
+.srch input::placeholder{color:var(--mu);opacity:1}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:10px;padding:3px;border-radius:14px;background:var(--bg2)}
+.tab{border:0;background:none;color:var(--mu);font-size:14px;font-weight:620;min-height:44px;border-radius:11px;padding:0 2px;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--sel);color:var(--tx);box-shadow:0 1px 3px rgba(10,15,35,.14)}
+.tab i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mu);margin-left:4px;font-weight:560}
+.tab.hot i{color:var(--rd);font-weight:750}
+/* cards */
+.note{font-size:14px;color:var(--mu);margin:4px 0 10px;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 10px}
+.fresh .c{animation:in .26s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.c h3{font-size:16.5px;font-weight:680;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere}
+.host{font-size:13.5px;color:var(--mu);overflow-wrap:anywhere;margin-top:1px;line-height:1.35}
+.why{font-size:14.5px;margin-top:8px;line-height:1.4}.meta{font-size:13.5px;color:var(--mu);margin-top:4px}
+.danger{border-color:color-mix(in srgb,var(--rd) 45%,var(--line))}.danger .why{color:var(--rd)}
+.b{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;min-height:46px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-weight:640;font-size:15px;padding:0 10px}
+.btn:active{background:var(--bg2)}.btn.pri{background:var(--acs);border-color:transparent;color:var(--ac)}
+.btn.red{background:var(--rds);border-color:transparent;color:var(--rd)}.btn.sq{flex:0 0 50px;padding:0;display:grid;place-items:center}
+button:disabled{opacity:.5}
+.grp{padding:0;overflow:hidden}.grp>button{width:100%;border:0;background:none;text-align:left;padding:14px;display:flex;gap:12px;align-items:center}
+.grp>button>div{flex:1;min-width:0}.grp .num{font-weight:680;font-variant-numeric:tabular-nums;font-size:15.5px}
+.grp>button svg{width:17px;color:var(--mu);transition:transform .2s}.grp>button[aria-expanded=true] svg{transform:rotate(90deg)}
+.sub{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 14px}
+.sub>div{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.35}.sub small{display:block;color:var(--mu);font-size:13px}
+.sub .btn{flex:none;min-height:44px;padding:0 14px;font-size:14px}
+.empty{text-align:center;padding:32px 20px;color:var(--mu);background:var(--card);border:1px solid var(--line);border-radius:18px}.empty svg{width:34px;height:34px;color:var(--gn);margin-bottom:8px}.empty.bad svg{color:var(--rd)}
+.empty b{display:block;color:var(--tx);font-size:17px;font-weight:650}
+.skel{height:118px;border-radius:18px;margin:0 0 10px;background:var(--card);border:1px solid var(--line);animation:br 1.2s ease-in-out infinite alternate}@keyframes br{to{opacity:.5}}
+/* sheet */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:88dvh;border-radius:24px 24px 0 0;background:var(--bg);color:var(--tx);overflow:auto;overscroll-behavior:contain}
+dialog[open]{animation:up .26s cubic-bezier(.2,.8,.25,1)}@keyframes up{from{transform:translateY(40%);opacity:0}}
+dialog::backdrop{background:var(--shade)}
+.sh{padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.shh{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}.shh h2{flex:1;font-size:21px;font-weight:720;letter-spacing:-.02em;line-height:1.25;overflow-wrap:anywhere;padding-top:8px}
+.sh>p{color:var(--mu);font-size:15px;margin:0 0 14px;overflow-wrap:anywhere}
+.sh h3{font-size:15px;font-weight:680;margin:20px 2px 8px}
+.stack{display:grid;gap:8px}.stack .btn{min-height:52px;text-align:left;padding:8px 16px}.stack small{display:block;font-weight:450;font-size:13.5px;opacity:.85}
+.chk{display:flex;gap:12px;padding:11px 14px;align-items:center}.chk+.chk{border-top:1px solid var(--line)}
+.chk b{display:block;font-size:15px;font-weight:650}.chk span{font-size:13.5px;color:var(--mu);display:block;line-height:1.4;overflow-wrap:anywhere}.chk>div:last-child{min-width:0}
+/* toast */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));margin:auto;max-width:460px;z-index:60;background:var(--tx);color:var(--bg);
+ border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;min-height:56px;font-size:14.5px;font-weight:560;line-height:1.35;visibility:hidden;opacity:0;transform:translateY(16px);transition:.22s}
+.toast.on{visibility:visible;opacity:1;transform:none}.toast span{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast button{border:0;background:none;color:inherit;font-weight:750;min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,::backdrop{animation:none!important;transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ref" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v5h-5"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 3.5l9.3 16H2.7zM12 10v4M12 17v.01"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M5 12v.01M12 12v.01M19 12v.01" stroke-width="3"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="dev" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+</defs></svg>
+<div class="zwrap" aria-hidden="true"><canvas class="zany" id="zany"></canvas></div>
+<header class="top" id="top" hidden><div class="bar">
+ <svg class="logo" viewBox="0 0 180 180" aria-hidden="true"><path d="M90 32l46 18v35c0 32-21 56-46 67-25-11-46-35-46-67V50z" fill="#fff"/><path d="M69 91l15 15 28-31" stroke="var(--h1)" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <div class="wm"><h1>Shield</h1><div class="st" id="st"><span class="dot"></span><span id="sub">Connecting…</span></div></div>
+ <button class="rf" id="r" aria-label="Refresh"><svg class="i"><use href="#ref"/></svg></button>
+</div></header>
+<main>
+<section class="hero" aria-label="Blocked in the last 24 hours">
+ <div class="two"><div><div class="big" id="n-thr">–</div><div class="lab">Threats</div></div>
+ <div><div class="big" id="n-oth">–</div><div class="lab">Ads &amp; trackers</div></div></div>
+ <div class="cap">Blocked in the last 24 hours</div>
+ <button class="see" id="see" hidden><span id="see-t"></span><svg class="i" aria-hidden="true"><use href="#next"/></svg></button>
+</section>
+<div class="strip" id="strip"></div>
+<div class="sticky" id="stk">
+ <div class="srch"><svg class="i"><use href="#find"/></svg><input id="q" type="search" placeholder="Search site, company or device" aria-label="Search site, company or device" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></div>
+ <div class="tabs" id="tabs" role="tablist">
+  <button class="tab" role="tab" data-t="review" aria-selected="true">Review<i id="c-review"></i></button>
+  <button class="tab" role="tab" data-t="danger" aria-selected="false">Threats<i id="c-danger"></i></button>
+  <button class="tab" role="tab" data-t="routine" aria-selected="false">Ads<i id="c-routine"></i></button>
+  <button class="tab" role="tab" data-t="allowed" aria-selected="false">Allowed<i id="c-allowed"></i></button>
+ </div>
+</div>
+<div id="l"></div>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-t"><div class="sh" id="sh"></div></dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tun" hidden>Undo</button></div>
+<script src="/web/shield.js"></script>
+</body></html>

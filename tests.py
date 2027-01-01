@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True) if "ignore_cleanup_errors" in tempfile.TemporaryDirectory.__init__.__code__.co_varnames else tempfile.TemporaryDirectory()
 os.environ["AGENT_OFFICE_DATA"] = folder.name
 import office
-from hub import claude, desks, gate, settings, stats
+from hub import claude, desks, gate, settings, shield, stats
 
 drawn = []
 
@@ -153,30 +153,86 @@ assert call("/state", **mine)[0] == 401, "a removed screen is shut out"
 # Another website's form cannot do anything here
 assert call("/chat/clear", b'{"desk":"pc1"}', Content_Type="text/plain")[0] == 400
 
-# The ad blocker: linked only when the sign-in works, its password never comes back, and screens see totals only
+# The ad blocker: linked only when the sign-in works, and its password never comes back
 class AdGuard(BaseHTTPRequestHandler):
-    log_message, out, right = Model.log_message, Model.out, "Basic " + base64.b64encode("me:sécret".encode()).decode()
+    """An AdGuard Home with one rule of the user's own."""
+    log_message, right = Model.log_message, "Basic " + base64.b64encode("me:sécret".encode()).decode()
+    rules, on, tries = ["||mine.example^"], True, 0
+
+    def out(self, body, code=200):
+        Model.out(self, body, code)
 
     def do_GET(self):
+        AdGuard.tries += 1
         if self.headers.get("Authorization") != self.right:
             return self.out({}, 401)
-        self.out({"protection_enabled": True, "running": True} if self.path == "/control/status" else
-                 {"num_dns_queries": 1000, "num_blocked_filtering": 150, "num_replaced_safebrowsing": 2, "time_units": "hours", "dns_queries": [0] * 24, "top_blocked_domains": [{"ads.example": 90}]})
+        at = time.strftime("%Y-%m-%dT%H:%M:%S.123456789Z", time.gmtime())
+        line = lambda host, which, reason="FilteredBlackList": {"time": at, "client": "192.168.1.20", "question": {"name": host}, "reason": reason, "rules": [{"filter_list_id": which}]}
+        what = self.path.split("?")[0].replace("/control/", "")
+        self.out({"status": {"protection_enabled": self.on, "running": True, "protection_disabled_duration": 0 if self.on else 300000, "dns_port": 9},
+                  "stats": {"num_dns_queries": 1000, "num_blocked_filtering": 150, "num_replaced_safebrowsing": 2, "time_units": "hours", "dns_queries": [0] * 24, "top_clients": [{"192.168.1.20": 900}]},
+                  "filtering/status": {"enabled": True, "user_rules": self.rules, "filters": [{"id": 1, "name": "Ads", "enabled": True, "rules_count": 9, "last_updated": at}, {"id": 2, "name": "Phishing list", "enabled": True, "rules_count": 9, "last_updated": at}]},
+                  "filtering/check_host": {"reason": "FilteredBlackList" if "doubleclick" in self.path else "NotFilteredNotFound"},
+                  "querylog": {"data": [line("login.shop.example", 1), line("ads.example", 1), line("evil.example", 2), line("worse.example", 1, "FilteredSafeBrowsing"), line("stats.g.doubleclick.net", 1)]}}[what])
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path.endswith("set_rules"):
+            AdGuard.rules = body["rules"]
+        else:
+            AdGuard.on = body["enabled"]
+        self.out(b"OK")
 
 
 blocker = f"127.0.0.1:{serve(ThreadingHTTPServer(('127.0.0.1', 0), AdGuard))}"
 sign = {"url": blocker + "/login.html", "user": "me", "password": "sécret"}
-assert not call("/state")[1]["shield"] and "error" in call("/shield")[1]
+assert not call("/state")[1]["shield"] and "error" in call("/shield")[1] and call("/shield/items")[0] == 400
 for bad in ({"password": "x"}, {"url": model}, {"url": "127.0.0.1:9"}, {"url": "file:///etc/passwd"}, {"url": ""}):
     assert call("/shield/link", {**sign, **bad})[0] == 400 and not settings.get().get("shield"), bad
 linked = call("/shield/link", sign)
 assert linked[0] == 200 and linked[1]["shield"] == {"url": "http://" + blocker, "user": "me"}
 assert call("/settings", linked[1])[0] == 200 and settings.get()["shield"]["password"] == "sécret", "saving other settings keeps the link"
-assert call("/state")[1]["shield"] and call("/shield")[1]["blocked"] == 152 and call("/shield")[1]["top"] == [["ads.example", 90]]
+
+# What was blocked is sorted, and only the office's own computer sees it or may change anything
+seen = call("/shield/items")[1]
+assert {x["host"]: x["level"] for x in seen["items"]} == {"login.shop.example": "review", "ads.example": "routine", "evil.example": "danger", "worse.example": "danger", "stats.g.doubleclick.net": "routine"}
+assert seen["stats"] == {"threats": 2, "other": 3} and seen["items"][0]["devices"] == ["LAPTOP"] and seen["health"]["checks"][0]["state"] == "ok"
 tablet = {**outside, "Authorization": "Bearer " + call("/screens/add", {"name": "Tablet"})[1]["devices"][-1]["key"]}
-seen = call("/shield", **tablet)[1]
-assert seen["total"] == 1000 and "top" not in seen and "url" not in seen
-assert call("/shield/link", sign, **tablet)[0] == 403 and call("/shield/unlink", sign, **tablet)[0] == 403
+few = call("/shield", **tablet)[1]
+assert few == {"on": True, "total": 1000, "blocked": 152, "span": "24 hours"} and call("/shield/items", **tablet)[0] == 404
+for what in ("link", "unlink", "allow", "undo", "keep", "unkeep", "pause"):
+    assert call("/shield/" + what, {"host": "ads.example", "minutes": 15}, **tablet)[0] == 403, what
+
+# Allowing adds one rule and takes only that one away again; a dangerous site is never let through for long
+allow = lambda host, minutes: call("/shield/allow", {"host": host, "minutes": minutes})[0]
+made = "@@||login.shop.example^$important"
+for host, minutes in (("evil.example", 60), ("evil.example", 0), ("worse.example", 0), ("never-seen.example", 15), ("a^b.example", 15), ("login.shop.example\n||x", 15), ("login.shop.example", 7)):
+    assert allow(host, minutes) == 400, (host, minutes)
+assert AdGuard.rules == ["||mine.example^"]
+assert allow("login.shop.example", 15) == 200 and AdGuard.rules == ["||mine.example^", made]
+assert call("/shield/items")[1]["allowed"][0]["host"] == "login.shop.example"
+shield.end_allowed()
+assert made in AdGuard.rules, "its time is not up"
+now = shield.load()
+now["allowed"]["login.shop.example"] = time.time() - 1
+shield.save(now)
+shield.end_allowed()
+assert AdGuard.rules == ["||mine.example^"] and not shield.load()["allowed"]
+assert allow("ads.example", 0) == 200 and allow("login.shop.example", 60) == 200
+shield.end_allowed(True)
+assert AdGuard.rules == ["||mine.example^", "@@||ads.example^$important"], "closing the office ends what was for a while, not what is for always"
+assert call("/shield/undo", {"host": "ads.example"})[0] == call("/shield/undo", {"host": "mine.example"})[0] == 200 and AdGuard.rules == ["||mine.example^"]
+call("/shield/keep", {"host": "evil.example"})
+assert next(x for x in call("/shield/items")[1]["items"] if x["host"] == "evil.example")["kept"]
+assert call("/shield/pause", {"minutes": 99})[0] == 400 and call("/shield/pause", {"minutes": 5})[0] == 200 and not AdGuard.on
+assert call("/shield/items")[1]["health"]["state"] == "paused" and call("/shield/pause", {"minutes": 0})[0] == 200 and AdGuard.on
+
+# A password that stops working is not tried over and over: AdGuard Home would shut this computer out
+AdGuard.right = "changed"
+shield._cache.clear()
+assert call("/shield/items")[0] == 400
+tries = AdGuard.tries
+assert "error" in call("/shield")[1] and call("/shield/items")[0] == 400 and AdGuard.tries == tries
 assert call("/shield/unlink", {"go": True})[1]["shield"] is None and not call("/state")[1]["shield"]
 
 # Other programs: the key says whose wires are used

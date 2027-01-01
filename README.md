@@ -8,7 +8,7 @@ A live pixel office for the AI models on your own computers. Every model is some
 - **Up to six computers.** Decide whose model answers whom by drawing wires.
 - **Windows, Mac and Linux**, and any phone or tablet to watch on.
 - **Private.** It runs on your own computer. Nothing goes to a cloud, and there is no account.
-- **Ad blocker, if you have one.** Link your AdGuard Home and a Shield button shows what it blocked. Optional.
+- **Ad blocker, if you have one.** Link your AdGuard Home and a Shield button shows what it blocked, lets a site through for a while, or pauses it. Optional.
 - **Nothing to build.** It needs Python 3.9 or newer, and no other packages.
 
 ## Start
@@ -66,9 +66,20 @@ Every picture request is checked first, so that nobody in it is or looks under 1
 
 ## The ad blocker
 
-This step is optional, and nothing changes if you skip it. The office does not install or control an ad blocker: it reads the numbers of an [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) you already have. Its name and password stay in `data/office.json` on the office's own computer. Other screens see the totals, but not which addresses were blocked.
+This step is optional, and nothing changes if you skip it. It needs an [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) you already run; the office does not install one. Once it is linked, the office gets a Shield button:
 
-An ad blocker page can go further than these numbers. This is Shield, the author's own page on top of AdGuard Home, shown with made-up data. **It is a separate app and not part of this repository.**
+- **Review:** blocked sites that an app may need. Allow one for 15 minutes, 1 hour or always, or keep it blocked.
+- **Threats:** what your malware, phishing and scam lists stopped. These can only be allowed for 15 minutes.
+- **Ads** and **Allowed:** everything else that was blocked, and what you let through.
+- **Pause:** stop blocking for 5 or 15 minutes. AdGuard Home turns itself back on.
+
+What you allow counts for every device that uses the blocker. Shield only adds and removes its own rules, never yours. The office has to be open to end an allowed time; when you close it, what was allowed for a while is blocked again. If it was cut off, that happens the next time it opens.
+
+Only the office's own computer can see which sites were blocked and use these buttons. Other screens see the totals. The name and password of AdGuard Home stay in `data/office.json` on that computer.
+
+A site counts as a threat when the list that blocked it has a word like "malware", "phishing", "scam" or "threat" in its name, so turn on such a list in AdGuard Home.
+
+These pictures use made-up data.
 
 | Review | Threats | Pause |
 |---|---|---|

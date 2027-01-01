@@ -222,13 +222,13 @@ function screens(body) {
 
 // 6. An AdGuard Home that is already there, for who wants it
 function blocker(body) {
-  title(body, 'Link your ad blocker? (optional)', 'If you run AdGuard Home, the office gets a Shield button with what it blocked. If not, skip this step: the office works the same without it.');
+  title(body, 'Link your ad blocker? (optional)', 'If you run AdGuard Home, the office gets a Shield button: see what was blocked, let a site through for a while, or pause it. If not, skip this step: the office works the same without it.');
   if (s.shield) {
     body.append(el('div', { className: 'card' }, tell('good', 'Linked to ' + s.shield.url), el('button', { className: 'bad', onclick: e => run(e.target, 'Removing...', async () => { s = await api('/shield/unlink', { go: true }); show(); }) }, 'Remove the link')));
   } else {
     const field = (words, type, more) => { const input = el('input', { type, ...more }); return [input, el('label', { style: 'display:block;margin-top:10px' }, el('span', { className: 'mu small' }, words), input)]; };
     const [url, a] = field('Its web address, the one you open its page with', 'text', { placeholder: 'http://192.168.1.5' }), [user, b] = field('Your AdGuard Home name', 'text', { autocomplete: 'off' }), [password, c] = field('Its password', 'password', { autocomplete: 'off' });
-    body.append(el('form', { className: 'card', onsubmit: e => { e.preventDefault(); link2(e.submitter); } }, a, b, c, el('p', { className: 'mu small', style: 'margin:12px 0' }, 'The sign-in is kept on this computer only, in the office\'s data folder. The office only reads the numbers and changes nothing.'), el('button', {}, 'Link it')));
+    body.append(el('form', { className: 'card', onsubmit: e => { e.preventDefault(); link2(e.submitter); } }, a, b, c, el('p', { className: 'mu small', style: 'margin:12px 0' }, 'The sign-in is kept on this computer only, in the office\'s data folder. The office only changes the blocker when you press one of Shield\'s buttons.'), el('button', {}, 'Link it')));
     const link2 = async button => {
       button.disabled = true; body.querySelector('.tell.bad')?.remove();
       try { s = await api('/shield/link', { url: url.value, user: user.value, password: password.value }); show(); } catch (e) { button.before(tell('bad', e.message)); button.disabled = false; } // what was typed stays
