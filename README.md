@@ -68,6 +68,12 @@ Every picture request is checked first, so that nobody in it is or looks under 1
 
 This step is optional, and nothing changes if you skip it. The office does not install or control an ad blocker: it reads the numbers of an [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) you already have. Its name and password stay in `data/office.json` on the office's own computer. Other screens see the totals, but not which addresses were blocked.
 
+An ad blocker page can go further than these numbers. This is Shield, the author's own page on top of AdGuard Home, shown with made-up data. **It is a separate app and not part of this repository.**
+
+| Review | Threats | Pause |
+|---|---|---|
+| ![A blocked site that an app may need, with buttons to keep it blocked or allow it for 15 minutes](docs/shield-review.jpg) | ![Blocked phishing and scam sites](docs/shield-threats.jpg) | ![Pausing the ad blocker for 5 or 15 minutes](docs/shield-pause.jpg) |
+
 ## Good to know
 
 - Chats, pictures, keys and settings are in the `data` folder next to the program. It is never part of the repository. Delete it to start over.
