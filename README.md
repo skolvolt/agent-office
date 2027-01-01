@@ -68,3 +68,7 @@ Every picture request is checked first, so that nobody in it is or looks under 1
 - To update, replace the other files and keep `data`.
 - Options: `python office.py --port 9000` for another port, `--no-window` to run without opening a browser.
 - `python tests.py` checks everything with pretend models.
+
+## Licence
+
+[MIT](LICENSE)
